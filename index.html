@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arcadia — Game Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07080c;
+    --surface: #0f1117;
+    --surface-2: #151822;
+    --line: rgba(255,255,255,0.07);
+    --line-strong: rgba(255,255,255,0.14);
+    --text: #f2f3f7;
+    --muted: #7d8296;
+    --accent: #c6ff3d;
+    --display: "Space Grotesk", system-ui, sans-serif;
+    --body: "Inter", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--body);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wrap { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+
+  /* Nav */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .logo {
+    font-family: var(--display); font-weight: 700; font-size: 1.25rem;
+    letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px;
+  }
+  .logo-mark {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: var(--accent);
+    display: grid; place-items: center;
+    color: #000; font-size: .85rem; font-weight: 700;
+  }
+  .nav-meta { font-family: var(--mono); font-size: .75rem; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+  /* Hero */
+  .hero { padding: 72px 0 48px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: end; }
+  .eyebrow { font-family: var(--mono); font-size: .75rem; color: var(--accent); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 18px; }
+  h1 {
+    font-family: var(--display); font-weight: 700;
+    font-size: clamp(2.6rem, 6vw, 4.6rem);
+    line-height: .98; letter-spacing: -0.04em;
+  }
+  h1 span { color: var(--muted); }
+  .hero p { color: var(--muted); font-size: 1.02rem; line-height: 1.6; max-width: 420px; margin-bottom: 24px; }
+  .search-box { position: relative; max-width: 420px; }
+  .search-box svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  .search-box kbd {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    font-family: var(--mono); font-size: .7rem; color: var(--muted);
+    border: 1px solid var(--line-strong); border-radius: 5px; padding: 2px 6px;
+  }
+  #search {
+    width: 100%; padding: 14px 48px 14px 44px;
+    background: var(--surface); border: 1px solid var(--line-strong);
+    border-radius: 12px; color: var(--text); font: 500 .95rem var(--body);
+    outline: none; transition: border-color .2s, box-shadow .2s;
+  }
+  #search::placeholder { color: var(--muted); }
+  #search:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(198,255,61,.12); }
+
+  /* Section head */
+  .section-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 20px 0; border-top: 1px solid var(--line); margin-top: 16px;
+  }
+  .section-head h2 { font-family: var(--display); font-size: 1.05rem; font-weight: 600; }
+  .count { font-family: var(--mono); font-size: .75rem; color: var(--muted); }
+
+  /* Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px; padding-bottom: 80px;
+  }
+  .card {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform .25s cubic-bezier(.2,.8,.2,1), border-color .25s;
+    opacity: 0; transform: translateY(12px);
+    animation: rise .5s cubic-bezier(.2,.8,.2,1) forwards;
+  }
+  @keyframes rise { to { opacity: 1; transform: translateY(0); } }
+  .card:hover { border-color: var(--line-strong); transform: translateY(-4px); }
+  .art {
+    position: relative; height: 170px; overflow: hidden;
+    display: flex; align-items: flex-end; padding: 18px;
+  }
+  .art::before {
+    content: ""; position: absolute; inset: 0;
+    background: var(--g);
+    transition: transform .6s cubic-bezier(.2,.8,.2,1);
+  }
+  .card:hover .art::before { transform: scale(1.08); }
+  .art::after {
+    content: ""; position: absolute; inset: 0;
+    background:
+      repeating-linear-gradient(135deg, rgba(255,255,255,.04) 0 2px, transparent 2px 10px),
+      linear-gradient(180deg, transparent 30%, rgba(7,8,12,.85));
+  }
+  .monogram {
+    position: absolute; right: -8px; top: -22px;
+    font-family: var(--display); font-weight: 700; font-size: 9rem;
+    line-height: 1; letter-spacing: -0.06em;
+    color: rgba(255,255,255,.12); z-index: 1;
+  }
+  .tag {
+    position: relative; z-index: 2;
+    font-family: var(--mono); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase;
+    background: rgba(0,0,0,.45); backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,.12);
+    padding: 4px 9px; border-radius: 999px;
+  }
+  .body { padding: 16px 18px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .title { font-family: var(--display); font-weight: 600; font-size: 1.15rem; letter-spacing: -0.01em; }
+  .domain { font-family: var(--mono); font-size: .72rem; color: var(--muted); margin-top: 4px; }
+  .actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: grid; place-items: center;
+    border: 1px solid var(--line-strong); background: transparent; color: var(--text);
+    cursor: pointer; transition: all .2s; text-decoration: none;
+  }
+  .icon-btn:hover { border-color: var(--text); }
+  .icon-btn.primary { background: var(--accent); border-color: var(--accent); color: #000; }
+  .icon-btn.primary:hover { filter: brightness(1.1); }
+  .empty { grid-column: 1/-1; text-align: center; color: var(--muted); padding: 48px 0; font-family: var(--mono); font-size: .85rem; }
+
+  /* Player */
+  #player {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(7,8,12,.96); backdrop-filter: blur(10px);
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  #player.open { opacity: 1; pointer-events: auto; }
+  .player-bar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 20px; border-bottom: 1px solid var(--line);
+  }
+  .player-title { flex: 1; font-family: var(--display); font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  .player-title small { font-family: var(--mono); font-weight: 500; font-size: .72rem; color: var(--muted); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 14px; border-radius: 9px;
+    border: 1px solid var(--line-strong); background: transparent; color: var(--text);
+    font: 500 .82rem var(--body); cursor: pointer; text-decoration: none; transition: border-color .2s;
+  }
+  .pill:hover { border-color: var(--text); }
+  .stage { flex: 1; padding: 16px 20px 20px; }
+  #frame { width: 100%; height: 100%; border: 1px solid var(--line); border-radius: 12px; background: #000; }
+
+  footer {
+    border-top: 1px solid var(--line); padding: 24px 0 40px;
+    display: flex; justify-content: space-between; color: var(--muted);
+    font-family: var(--mono); font-size: .72rem;
+  }
+
+  @media (max-width: 760px) {
+    .wrap { padding: 0 20px; }
+    .hero { grid-template-columns: 1fr; padding: 48px 0 32px; gap: 24px; }
+    .pill span { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav>
+    <div class="logo"><div class="logo-mark">A</div>Arcadia</div>
+    <div class="nav-meta"><div class="dot"></div><span id="status">6 games online</span></div>
+  </nav>
+
+  <section class="hero">
+    <div>
+      <div class="eyebrow">// Game Library</div>
+      <h1>Your games.<br><span>One place.</span></h1>
+    </div>
+    <div>
+      <p>Everything you play, in one place. Launch a game right here or open it in its own tab.</p>
+      <div class="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="text" placeholder="Search library" autocomplete="off">
+        <kbd>/</kbd>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-head">
+    <h2>All games</h2>
+    <span class="count" id="count"></span>
+  </div>
+
+  <main class="grid" id="grid"></main>
+
+  <footer>
+    <span>© Arcadia</span>
+    <span>Blank screen? Use ↗ to open in a new tab.</span>
+  </footer>
+</div>
+
+<div id="player" aria-hidden="true">
+  <div class="player-bar">
+    <div class="player-title"><span id="pTitle"></span><small id="pDomain"></small></div>
+    <button class="pill" id="fsBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      <span>Fullscreen</span>
+    </button>
+    <a class="pill" id="tabBtn" target="_blank" rel="noopener">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
+      <span>New tab</span>
+    </a>
+    <button class="pill" id="closeBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      <span>Close</span>
+    </button>
+  </div>
+  <div class="stage"><iframe id="frame" allow="fullscreen; autoplay; gamepad; pointer-lock" allowfullscreen></iframe></div>
+</div>
+
+<script>
+  const games = [
+    { name: "Eaglercraft",      url: "https://eagle263.vercel.app/",      genre: "Sandbox",    g: "linear-gradient(135deg,#5fa83a 0%,#3b2a17 100%)" },
+    { name: "Vampire Survivor", url: "https://vampire-ufxw.vercel.app/",  genre: "Survival",   g: "linear-gradient(135deg,#8e0e4f 0%,#1a0b2e 100%)" },
+    { name: "Earth Sim",        url: "https://earthfs-olive.vercel.app/", genre: "Simulation", g: "linear-gradient(135deg,#1d976c 0%,#0b3d4c 100%)" },
+    { name: "Breach: FPS",      url: "https://breach-livid.vercel.app/",  genre: "FPS",        g: "linear-gradient(135deg,#ff3d3d 0%,#3a0a0a 100%)" },
+    { name: "Pixel Gun 3D",     url: "https://pixelgun3d.vercel.app/",    genre: "Shooter",    g: "linear-gradient(135deg,#4a6cff 0%,#141a4a 100%)" },
+    { name: "Soccer 27",        url: "https://soccer-cyan.vercel.app/",   genre: "Sports",     g: "linear-gradient(135deg,#00c9a7 0%,#0a3442 100%)" },
+  ];
+
+  const $ = id => document.getElementById(id);
+  const grid = $("grid"), player = $("player"), frame = $("frame");
+  const domainOf = u => u.replace(/^https?:\/\//, "").replace(/\/$/, "");
+
+  const playIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>';
+  const extIcon  = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+
+  function render(q = "") {
+    const list = games.filter(g => (g.name + g.genre).toLowerCase().includes(q.toLowerCase()));
+    $("count").textContent = String(list.length).padStart(2, "0") + " / " + String(games.length).padStart(2, "0");
+    grid.innerHTML = list.length ? "" : '<div class="empty">No games match "' + q.replace(/</g,"&lt;") + '"</div>';
+    list.forEach((g, i) => {
+      const card = document.createElement("article");
+      card.className = "card";
+      card.style.animationDelay = (i * 60) + "ms";
+      card.innerHTML = `
+        <div class="art" style="--g:${g.g}">
+          <div class="monogram">${g.name[0]}</div>
+          <span class="tag">${g.genre}</span>
+        </div>
+        <div class="body">
+          <div>
+            <div class="title">${g.name}</div>
+            <div class="domain">${domainOf(g.url)}</div>
+          </div>
+          <div class="actions">
+            <a class="icon-btn" href="${g.url}" target="_blank" rel="noopener" title="Open in new tab">${extIcon}</a>
+            <button class="icon-btn primary" title="Play">${playIcon}</button>
+          </div>
+        </div>`;
+      card.addEventListener("click", e => { if (!e.target.closest("a")) openGame(g); });
+      grid.appendChild(card);
+    });
+  }
+
+  function openGame(g) {
+    $("pTitle").textContent = g.name;
+    $("pDomain").textContent = domainOf(g.url);
+    $("tabBtn").href = g.url;
+    frame.src = g.url;
+    player.classList.add("open");
+    player.setAttribute("aria-hidden", "false");
+  }
+  function closeGame() {
+    player.classList.remove("open");
+    player.setAttribute("aria-hidden", "true");
+    setTimeout(() => { frame.src = "about:blank"; }, 250);
+  }
+
+  $("closeBtn").onclick = closeGame;
+  $("fsBtn").onclick = () => frame.requestFullscreen && frame.requestFullscreen();
+  $("search").addEventListener("input", e => render(e.target.value));
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && player.classList.contains("open") && !document.fullscreenElement) closeGame();
+    if (e.key === "/" && document.activeElement !== $("search")) { e.preventDefault(); $("search").focus(); }
+  });
+
+  render();
+</script>
+</body>
+</html>
