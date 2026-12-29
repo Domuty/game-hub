@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Saltgrass</title>
+<meta name="claude:search" content="Saltgrass is a first-person 3D life-simulation sandbox game on one small ocean island. Players pick single blades of grass, forage, craft, fish, build huts and tame animals, together with everyone else who visits: one shared online world and no other land. Plays on phones with touch and on computers with keyboard and mouse. A Do anything box accepts typed actions. Low-poly look with day and night, weather, fire and tides; survival, crafting and castaway genre.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Sansita+Swashed:wght@700&display=swap">
+<style>
+:root{color-scheme:dark;--deep:#0d343c;--deep2:#164852;--sand:#f6e8c6;--dim:#a9c4c2;--coral:#ff7357;--glass:rgba(9,40,47,.72)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:var(--sand);font:500 16px/1.4 "Barlow Semi Condensed",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}button{border:0;border-radius:10px;background:var(--glass);min-height:44px;padding:6px 14px;cursor:pointer;font-weight:600}button:active{background:var(--coral);color:#fff}button:focus-visible,input:focus-visible{outline:2px solid var(--sand);outline-offset:1px}
+button:disabled{opacity:.42}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="cv" aria-label="3D view of the island"></canvas>
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}#hud button,#hud input{pointer-events:auto}
+#top{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+#stat{background:var(--glass);border-radius:12px;padding:7px 10px;width:min(212px,56vw)}
+#clock{font-size:14px;color:var(--sand);display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}
+#bars{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px}
+#bars div{font-size:13px;line-height:1.15;color:var(--dim)}#bars i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden;margin-top:1px}#bars b{display:block;height:100%;background:#7fd0bd}#bars .lo b{background:var(--coral)}#bars .lo{color:#ffc2b5}
+#tr{display:flex;flex-direction:column;gap:7px;align-items:flex-end}#tr button{padding:6px 13px}
+#cash{background:var(--glass);border-radius:10px;padding:4px 10px;font-size:14px}
+#x{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;opacity:.8;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+#lab{position:absolute;left:50%;top:calc(50% + 14px);transform:translateX(-50%);font-size:15px;font-weight:600;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.6);text-align:center;width:min(300px,70vw)}
+#log{position:absolute;left:10px;top:122px;width:min(330px,62vw);display:flex;flex-direction:column;gap:4px;font-size:15px;line-height:1.25}
+#log p{margin:0;background:var(--glass);border-radius:8px;padding:5px 9px;width:fit-content;max-width:100%;transition:opacity .5s}#log .bad{background:rgba(140,40,28,.85)}#log .big{background:var(--sand);color:#12343b;font-weight:600}#log .got{color:#bff0d8}
+#verbs{position:absolute;right:10px;bottom:132px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-width:52vw}
+#verbs button{text-align:right;line-height:1.15}#verbs button:first-child{background:var(--sand);color:#12343b;font-size:17px;min-height:50px}#verbs button:first-child:active{background:var(--coral)}
+#foot{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:7px;align-items:center}
+#foot form{flex:1;display:flex}#do{width:100%;height:48px;border:0;border-radius:12px;background:var(--glass);padding:0 14px;font-size:16px;user-select:text;-webkit-user-select:text}#do::placeholder{color:var(--dim)}
+#acts{position:absolute;right:10px;bottom:68px;display:flex;gap:7px}#acts button{min-width:58px;min-height:54px}
+#held{position:absolute;left:10px;bottom:68px;font-size:15px}
+#stick{position:absolute;width:112px;height:112px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(9,40,47,.25);transform:translate(-50%,-50%)}#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(246,232,198,.75)}
+#hit{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #c22a18;opacity:0;transition:opacity .4s}
+#fade{position:fixed;inset:0;background:#07191d;display:grid;place-items:center;text-align:center;padding:30px;font-size:21px;opacity:0;pointer-events:none;transition:opacity .5s}
+kbd{display:none;font:600 13px/1 inherit;background:rgba(255,255,255,.16);border-radius:5px;padding:3px 7px;margin-right:9px}#verbs button:first-child kbd{background:rgba(18,52,59,.16)}
+@media(hover:hover) and (pointer:fine){kbd{display:inline-block}#acts{display:none}#verbs{bottom:76px!important}#held{bottom:10px!important;z-index:1}button:hover{filter:brightness(1.18)}}
+@media(min-width:800px){#verbs{bottom:140px}#foot{left:50%;right:auto;transform:translateX(-50%);width:560px}#log{width:360px}}
+@media(max-height:480px){#log{top:112px;width:36vw}#log p:nth-last-child(n+4){display:none}#verbs{bottom:126px}#verbs button{min-height:40px}}
+</style>
+<div id="hud" hidden>
+ <div id="top"><div id="stat"><div id="clock"><span id="ck"></span><span id="wx"></span></div><div id="bars"></div></div>
+ <div id="tr"><button id="bMenu">Menu</button><button id="bTown">Build</button><button id="bChat">Talk</button><div id="cash"></div></div></div>
+ <div id="x"></div><div id="lab" aria-live="polite"></div><div id="log" aria-live="polite"></div>
+ <button id="held"></button><div id="stick" hidden><i></i></div><div id="verbs"></div>
+ <div id="acts"><button id="bRun">Run</button><button id="bJump">Jump</button></div>
+ <div id="foot"><form id="doF" autocomplete="off"><input id="do" enterkeyhint="go" maxlength="200" placeholder="Do anything… (type it)" aria-label="Type anything you want to do"></form></div>
+</div>
+<div id="hit"></div>
+<style>
+#sheet{position:fixed;inset:auto 0 0 0;margin:auto;max-width:640px;height:min(76vh,680px);background:var(--deep);border-radius:18px 18px 0 0;display:flex;flex-direction:column;box-shadow:0 -10px 50px rgba(0,0,0,.45);touch-action:auto}
+#sheet header{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 4px 18px;gap:10px}#sheet h2{margin:0;font-size:23px;line-height:1.1}
+#tabs{display:flex;gap:4px;overflow-x:auto;padding:4px 14px 8px;touch-action:pan-x;scrollbar-width:none}#tabs button{flex:none;background:none;color:var(--dim);padding:6px 11px}#tabs button[aria-current=true]{background:var(--deep2);color:var(--sand)}
+#body{flex:1;overflow-y:auto;padding:4px 18px 28px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#body h3{margin:18px 0 6px;font-size:18px}#body p{margin:6px 0;max-width:62ch}.dim{color:var(--dim)}
+.row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.09)}.row>span{flex:1;line-height:1.25}.row small{display:block;color:var(--dim);font-size:14px}.row button,.btns button{background:var(--deep2)}.row button:active,.btns button:active{background:var(--coral)}
+.btns{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.pri{background:var(--sand)!important;color:#12343b}
+.say{padding:9px 13px;border-radius:12px;background:var(--deep2);margin:6px 0;width:fit-content;max-width:88%}.me{margin-left:auto;background:var(--sand);color:#12343b}
+#body input{width:100%;height:46px;border:0;border-radius:10px;background:var(--deep2);padding:0 13px;font-size:16px;user-select:text;-webkit-user-select:text}
+#body canvas{width:100%;border-radius:12px;display:block}
+.meter{height:8px;border-radius:4px;background:rgba(255,255,255,.13);overflow:hidden}.meter i{display:block;height:100%;background:#7fd0bd}
+#game{position:fixed;inset:0;display:grid;place-items:center;background:rgba(5,24,29,.55);touch-action:none}#game>div{width:min(420px,88vw);background:var(--deep);padding:20px;border-radius:18px;text-align:center}#game h2{margin:0 0 4px}#track{position:relative;height:44px;border-radius:12px;background:var(--deep2);margin:16px 0;overflow:hidden}#zone{position:absolute;top:0;bottom:0;background:#7fd0bd}#mk{position:absolute;top:0;bottom:0;width:6px;background:var(--coral)}#game button{width:100%;min-height:58px;background:var(--sand);color:#12343b;font-size:19px}
+</style>
+<section id="sheet" hidden role="dialog" aria-label="Menu"><header><h2 id="sh"></h2><button id="bX">Close</button></header><nav id="tabs"></nav><div id="body"></div></section>
+<div id="game" hidden><div><h2 id="gt"></h2><p id="gs" class="dim"></p><div id="track"><div id="zone"></div><div id="mk"></div></div><button id="gb">Now</button></div></div>
+<style>
+#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:max(26px,7vh) 24px 26px;background:linear-gradient(#0d343c66,transparent 34%,transparent 52%,#0d343ce8)}
+#title h1{font:700 clamp(52px,17vw,104px)/.9 "Sansita Swashed",Georgia,serif;margin:0;color:#fff6dc;text-shadow:0 3px 24px rgba(6,40,48,.55)}#title p{margin:10px 0 0;font-size:19px;max-width:30ch;text-shadow:0 1px 8px rgba(6,40,48,.8);font-weight:600}
+#go{display:flex;flex-direction:column;gap:8px;max-width:380px}#go button{min-height:54px;font-size:18px;text-align:left;padding:8px 18px;line-height:1.15;background:rgba(9,40,47,.85)}#go small{display:block;font-weight:500;font-size:14px;opacity:.8}#go button.pri{background:var(--sand)}#go button:active{background:var(--coral)!important}
+#load,#here{font-size:16px;margin:0 0 4px!important}#nm{height:52px;border:0;border-radius:10px;padding:0 16px;background:rgba(9,40,47,.85);font-size:18px;user-select:text;-webkit-user-select:text}#nm::placeholder{color:var(--dim)}
+</style>
+<div id="title"><div><h1>Saltgrass</h1><p>One small island, and nothing but ocean. Everyone who comes here shares it.</p></div><div id="go"><p id="load">Raising the island…</p></div></div>
+<div id="fade"></div>
+<script src="three.min.js"></script>
+<script src="supabase.js"></script><script src="data.js"></script><script src="techdata.js"></script><script src="world.js"></script><script src="sim.js"></script><script src="ui.js"></script><script src="hands.js"></script><script src="tech.js"></script><script src="net.js"></script><script src="main.js"></script>
+</body></html>

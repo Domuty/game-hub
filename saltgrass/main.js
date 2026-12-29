@@ -1,0 +1,15 @@
+// ---------- Start ----------
+function begin(saved){audio();$('title').hidden=true;$('hud').hidden=false;running=true;paused=false;W.t=worldT();W.weather=wxAt(W.t);hold(P.held&&have(P.held)?P.held:null);
+ if(!saved){const[x,z]=shore(.35+R(-.12,.12),1.0);P.x=x;P.z=z;P.y=groundH(x,z)+.1;P.yaw=Math.atan2(x,z);P.pitch=-.12;say(others.size?'You wash up on a small island. Someone else has been here.':'You wash up on a small island. It is very quiet.','big');setTimeout(()=>say(touch?'Left thumb moves, right thumb looks. Tap anything to use it.':'WASD to move. Click the view to look with the mouse. E or click to act, T to type anything, Y to talk.'),4500);setTimeout(()=>say('Build shows how things go together. Everything is made by hand.'),10500)}
+ else say('Welcome back. The island kept going without you.');if(leader)spawnAnimals();refreshNear();people();save()}
+async function boot(){sb=supabase.createClient(NETCFG.url,NETCFG.key,{auth:{persistSession:false,autoRefreshToken:false},realtime:{params:{eventsPerSecond:20}}});
+ buildLand();initInst();scatter();for(const e of ents)if(e.sid!==undefined){SID.set(e.sid,e);known.set('n'+e.sid,JSON.stringify(serN(e)))}for(const[k,v]of[...known])if(v==='0')known.delete(k);
+ {const[x,z]=shore(.35,.1),fix=(id,e)=>{e.nid=id;NID.set(id,e);known.set(id,JSON.stringify(serE(e)))};fix('wreck',makeProp('wreck',x+1,groundH(x+1,z)-.2,z+7,0,{}));for(let i=0;i<2;i++){const[a,b]=shore(.12+i*.5,.9);fix('crate'+i,makeProp('crate',a,groundH(a,b),b,0))}}
+ const load=async()=>{const{data,error}=await sb.rpc('saltgrass_load',{since:0});if(error)throw error;return data};let data;for(let i=0;;i++){try{data=await load();break}catch(e){$('load').textContent='Cannot reach the island. Trying again…';await new Promise(r=>setTimeout(r,Math.min(15000,1500*(i+1))))}}
+ skew=data.now-Date.now()/1000;lastRev=data.rev;W.t=worldT();W.weather=wxAt(W.t);W.next=(Math.floor(W.t/5)+1)*5;const order='lngowkba';data.rows.sort((a,b)=>order.indexOf(a[0][0])-order.indexOf(b[0][0]));for(const[id,d,g]of data.rows)applyRow(id,d,g,true);refreshLand(0,0,LAND.n,LAND.n);for(const e of ents)if(e.k==='item'&&e.sid!==undefined){const y=groundH(e.x,e.z)+.06;if(Math.abs(y-e.y)>.1){e.y=y;e.mesh.position.y=y}}
+ let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(saved&&saved.v===2)restore(saved);else saved=null;connect();refreshNear();
+ const n=el('input',{id:'nm',value:ME.name,maxLength:20,placeholder:'Your name','aria-label':'Your name'});n.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')go()});const go=()=>{rename(n.value);begin(saved)};
+ $('go').replaceChildren(el('p',{id:'here',textContent:'Looking for other people…'}),n,el('button',{className:'pri',on:go},saved?'Go back to the island':'Wash ashore',el('small',{textContent:`Day ${day()}, ${clock()}. One island, shared by everyone.`})));if(online_)people();
+ requestAnimationFrame(t=>{last=t;loop(t)})}
+addEventListener('visibilitychange',()=>{if(online_){trackMe();people()}if(document.hidden){save();scan();flush()}else if(running)pull()});addEventListener('pagehide',()=>{save();if(running){scan();flush()}});
+setTimeout(boot,30);
