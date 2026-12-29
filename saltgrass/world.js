@@ -5,7 +5,8 @@ const vn=(x,z,s=0)=>{const a=Math.floor(x),b=Math.floor(z);let u=x-a,v=z-b;u=u*u
 const fbm=(x,z,s=0)=>vn(x,z,s)*.55+vn(x*2.1,z*2.1,s+1)*.3+vn(x*4.3,z*4.3,s+2)*.15;
 const touch=matchMedia('(pointer:coarse)').matches;
 // ---------- Renderer ----------
-const cv=document.getElementById('cv'),ren=new T.WebGLRenderer({canvas:cv,antialias:!touch,powerPreference:'high-performance'});
+const cv=document.getElementById('cv');let no3d=false;
+const ren=(()=>{try{return new T.WebGLRenderer({canvas:cv,antialias:!touch,powerPreference:'high-performance'})}catch(e){no3d=true;return{shadowMap:{},info:{render:{}},setPixelRatio(){},setSize(){},render(){}}}})();// without WebGL the island still runs, only undrawn
 ren.setPixelRatio(Math.min(devicePixelRatio||1,touch?1.6:2));
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(72,1,.06,1400);cam.rotation.order='YXZ';scene.add(cam);
 scene.fog=new T.FogExp2('#a9d0dc',.0022);
