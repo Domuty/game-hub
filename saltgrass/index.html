@@ -37,7 +37,8 @@ button:disabled{opacity:.42}
 #hit{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #c22a18;opacity:0;transition:opacity .4s}
 #fade{position:fixed;inset:0;background:#07191d;display:grid;place-items:center;text-align:center;padding:30px;font-size:21px;opacity:0;pointer-events:none;transition:opacity .5s}
 kbd{display:none;font:600 13px/1 inherit;background:rgba(255,255,255,.16);border-radius:5px;padding:3px 7px;margin-right:9px}#verbs button:first-child kbd{background:rgba(18,52,59,.16)}
-@media(hover:hover) and (pointer:fine){kbd{display:inline-block}#acts{display:none}#verbs{bottom:76px!important}#held{bottom:10px!important;z-index:1}button:hover{filter:brightness(1.18)}}
+@media(hover:hover) and (pointer:fine){kbd{display:inline-block}#acts{display:none}#verbs{bottom:76px!important}button:hover{filter:brightness(1.18)}}
+@media(hover:hover) and (pointer:fine) and (min-width:1000px){#held{bottom:10px!important;z-index:1}}
 @media(min-width:800px){#verbs{bottom:140px}#foot{left:50%;right:auto;transform:translateX(-50%);width:560px}#log{width:360px}}
 @media(max-height:480px){#log{top:112px;width:36vw}#log p:nth-last-child(n+4){display:none}#verbs{bottom:126px}#verbs button{min-height:40px}}
 </style>
