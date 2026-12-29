@@ -9,6 +9,7 @@ const f2=v=>Math.round(v*100)/100,fin=(v,a,b)=>Number.isFinite(+v)?clamp(+v,a,b)
 const known=new Map(),raw=new Map(),out=new Map(),NID=new Map(),SID=new Map(),kGone=new Set(),dirtyL=new Set();let evq=[];
 const cast=(t,d)=>{if(chan&&online_&&others.size)chan.send({type:'broadcast',event:t,payload:d})};
 // ---- turning things into rows and back. Everything that arrives is treated as untrusted
+const REGROW=120;// island hours until nature undoes a felled tree, a burn or a picked-up stick
 const KINDS=new Set(['item','piece','prop','site','soil','custom','plant','veh']);
 const shared=e=>e.sid===undefined&&(KINDS.has(e.k)||e.k==='tree'||e.k==='bush');
 const defs=L=>{const o=L.filter(k=>I[k]&&I[k].custom).map(k=>I[k]);return o.length?o:undefined};
@@ -55,7 +56,7 @@ function applyG(k,d){if(!/^-?\d+,-?\d+$/.test(k)||!d)return;const c=plucked.get(
 {const p0=pluck,f0=fistful;const mark=b=>{for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const k=bk(b.cx+a,b.cz+c),v=plucked.get(k);if(!v)continue;for(const i in v)v[i]=f2(v[i]);const j=JSON.stringify(v);if(j!==raw.get('G'+k)){raw.set('G'+k,j);out.set('g:'+k,{...v})}}};pluck=function(b,n){p0(b,n);mark(b)};fistful=function(b){f0(b);mark(b)}}
 const cleanWeb=d=>({title:str(d.title,60),body:str(d.body,4000),c:/^#[0-9a-f]{6}$/i.test(d.c)?d.c:'#f6e8c6',hits:0});
 function applyRow(id,d,dead,quiet){const t=id[0],k=id.slice(2);if(out.has(id))return;const j=dead?'x':JSON.stringify(d);if(raw.get(id)===j)return;raw.set(id,j);try{
- if(t==='o')applyO(k,d,dead);else if(t==='n')applyN(k[0]==='p'?k:+k,d);else if(t==='l')applyL(+k,d,quiet);else if(t==='g'){if(!dead)applyG(k,d)}
+ if(t==='o')applyO(k,d,dead);else if(t==='n'){if(quiet&&!(d&&W.t-(d.g?d.t:d[2])<REGROW))return;applyN(k[0]==='p'?k:+k,d)}else if(t==='l')applyL(+k,d,quiet);else if(t==='g'){if(!dead)applyG(k,d)}
  else if(t==='k'){const a=k.split('|');if(a.length!==3)return;const s=a.join();W.links=W.links.filter(l=>l.join()!==s);if(!dead)W.links.push(a);if(dead)kL.delete(s);else kL.add(s);gridDirty=true}
  else if(t==='b'){if(dead)delete W.web[k];else if(d)W.web[k]={...cleanWeb(d),hits:W.web[k]?.hits||0};webK[k]=dead?undefined:webS(k)}
  else if(t==='a'){if(dead){const e=ents.find(e=>e.aid===k);if(e)wipe(e);return}const e=ents.find(e=>e.aid===k)||(ANI[d.t]&&makeAnimal(d.t,fin(d.x,-150,150),fin(d.z,-150,150),{aid:k}));if(e){e.tame=fin(d.tame,0,9);e.own=str(d.own,40);e.n=str(d.n,40)||e.n;e.pt=1;e.kr=j}}
@@ -66,10 +67,10 @@ function applyRow(id,d,dead,quiet){const t=id[0],k=id.slice(2);if(out.has(id))re
 // ---- noticing what changed here
 const kL=new Set(),webK={},wK={rules:'[]',files:'{}',msgs:undefined},webS=k=>{const{hits,...w}=W.web[k];return JSON.stringify(w)};
 function scan(){const seen=new Set(),now=performance.now();for(const e of ents){if(shared(e)){if(!e.nid){e.nid=rid()+rid().slice(0,3);NID.set(e.nid,e)}seen.add(e.nid);if(e===P.ride||e.rider)continue;const first=!known.has(e.nid);if(e.k==='item'&&!e.sleep&&!first&&(e.rem||now-(e.ls||0)<4000))continue;const o=serE(e),j=JSON.stringify(o);if(j!==known.get(e.nid)){known.set(e.nid,j);e.ls=now;if(first&&e.k==='item'&&!e.sleep){Object.assign(o,{x:f2(e.x),y:f2(e.y),z:f2(e.z),v:[f2(e.vx||0),f2(e.vy||0),f2(e.vz||0)]})}out.set('o:'+e.nid,o)}}
- else if(e.sid!==undefined&&SID.has(e.sid)){const j=JSON.stringify(serN(e));if(j!=='0'&&j!==known.get('n'+e.sid)){known.set('n'+e.sid,j);out.set('n:'+e.sid,serN(e))}}
+ else if(e.sid!==undefined&&SID.has(e.sid)){const j=JSON.stringify(serN(e));if(j!=='0'&&j!==known.get('n'+e.sid)){known.set('n'+e.sid,j);out.set('n:'+e.sid,[...serN(e),f2(W.t)])}}
  else if(e.k==='animal'){const s=[Math.round(e.hp*10),Math.round(e.tame*10),e.own||'',e.n,e.egg||0,(e.milk??1)>=1?1:0],j=s.join('|');if(e.ks===undefined)e.ks=j;else if(e.ks!==j){e.ks=j;cast('as',{a:e.aid,s})}if(e.own&&simA(e)&&now-(e.lr||0)>15000){const d={t:e.t,x:Math.round(e.x/4)*4,z:Math.round(e.z/4)*4,tame:Math.round(e.tame*10)/10,n:e.n,own:e.own},q=JSON.stringify(d);if(q!==e.kr){e.kr=q;e.lr=now;out.set('a:'+e.aid,d)}}}}
  for(const k of[...known.keys()])if(k[0]!=='n'||!/^n(p?\d+)$/.test(k)||NID.has(k)){if(!seen.has(k)){known.delete(k);NID.delete(k);out.set('o:'+k,/^(crate|wreck)/.test(k)?{used:1}:null)}}
- for(const s of gone)if(!kGone.has(s)){kGone.add(s);SID.delete(s);out.set('n:'+s,{g:1,y:felled.get(s)})}
+ for(const s of gone)if(!kGone.has(s)){kGone.add(s);SID.delete(s);out.set('n:'+s,{g:1,y:felled.get(s),t:f2(W.t)})}
  for(const c of dirtyL)out.set('l:'+c,serL(c));dirtyL.clear();
  const L=new Set(W.links.map(l=>l.join()));for(const s of L)if(!kL.has(s)){kL.add(s);out.set('k:'+s.replace(/,/g,'|'),1)}for(const s of[...kL])if(!L.has(s)){kL.delete(s);out.set('k:'+s.replace(/,/g,'|'),null)}
  for(const k in W.web){const j=webS(k);if(webK[k]!==j){webK[k]=j;out.set('b:'+k,JSON.parse(j))}}for(const k in webK)if(webK[k]&&!W.web[k]){webK[k]=undefined;out.set('b:'+k,null)}
