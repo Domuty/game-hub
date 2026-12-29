@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Saltgrass</title>
-<meta name="claude:search" content="Saltgrass is a first-person 3D life-simulation sandbox game on one small ocean island. Players pick single blades of grass, forage, craft, fish, build huts and tame animals, together with everyone else who visits: one shared online world and no other land. Plays on phones with touch and on computers with keyboard and mouse. A Do anything box accepts typed actions. Low-poly look with day and night, weather, fire and tides; survival, crafting and castaway genre.">
+<meta name="claude:search" content="Saltgrass is a top-down pixel-art life-simulation sandbox game on one small ocean island. Players pick single blades of grass, forage, craft, fish, build huts and tame animals, together with everyone else who visits: one shared online world and no other land. Plays on phones with touch and on computers with keyboard and mouse. A Do anything box accepts typed actions. Retro handheld-game look with day and night, weather, fire and tides; survival, crafting and castaway genre.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Sansita+Swashed:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:dark;--deep:#0d343c;--deep2:#164852;--sand:#f6e8c6;--dim:#a9c4c2;--coral:#ff7357;--glass:rgba(9,40,47,.72)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -13,7 +13,7 @@ button:disabled{opacity:.42}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
-<canvas id="cv" aria-label="3D view of the island"></canvas>
+<canvas id="cv" aria-label="The island"></canvas>
 <style>
 #hud{position:fixed;inset:0;pointer-events:none}#hud button,#hud input{pointer-events:auto}
 #top{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
@@ -45,7 +45,7 @@ kbd{display:none;font:600 13px/1 inherit;background:rgba(255,255,255,.16);border
 <div id="hud" hidden>
  <div id="top"><div id="stat"><div id="clock"><span id="ck"></span><span id="wx"></span></div><div id="bars"></div></div>
  <div id="tr"><button id="bMenu">Menu</button><button id="bTown">Build</button><button id="bChat">Talk</button><div id="cash"></div></div></div>
- <div id="x"></div><div id="lab" aria-live="polite"></div><div id="log" aria-live="polite"></div>
+ <canvas id="zoom" width="72" height="72" hidden aria-label="Close-up of the grass"></canvas><div id="x"></div><div id="lab" aria-live="polite"></div><div id="log" aria-live="polite"></div>
  <button id="held"></button><div id="stick" hidden><i></i></div><div id="verbs"></div>
  <div id="acts"><button id="bRun">Run</button><button id="bJump">Jump</button></div>
  <div id="foot"><form id="doF" autocomplete="off"><input id="do" enterkeyhint="go" maxlength="200" placeholder="Do anything… (type it)" aria-label="Type anything you want to do"></form></div>
@@ -75,6 +75,33 @@ kbd{display:none;font:600 13px/1 inherit;background:rgba(255,255,255,.16);border
 </style>
 <div id="title"><div><h1>Saltgrass</h1><p>One small island, and nothing but ocean. Everyone who comes here shares it.</p></div><div id="go"><p id="load">Raising the island…</p></div></div>
 <div id="fade"></div>
-<script src="three.min.js"></script>
-<script src="supabase.js"></script><script src="data.js"></script><script src="techdata.js"></script><script src="world.js"></script><script src="sim.js"></script><script src="ui.js"></script><script src="hands.js"></script><script src="tech.js"></script><script src="net.js"></script><script src="main.js"></script>
+<style>/* retro handheld look: framed windows, hard edges, no blur */
+:root{--deep:#f8f8f0;--deep2:#dfe6f2;--sand:#283058;--dim:#68709a;--coral:#e8504a;--glass:#f8f8f0;--ink:#283058}
+html,body{background:#2f74b8;color:var(--ink);font:500 17px/1.3 "Pixelify Sans",ui-monospace,monospace;color-scheme:light}
+#cv,#zoom,.ic{image-rendering:pixelated}
+button,#stat,#log p,#do,#nm,#sheet,#game>div,#go button,#cash,#zoom{border-radius:4px!important;border:0;background:#f8f8f0;color:var(--ink);box-shadow:0 0 0 2px #283058,0 0 0 4px #f8f8f0,0 0 0 6px #283058!important}
+button{min-height:42px}button:active{background:#e8504a!important;color:#fff!important}
+#stat{margin:6px 0 0 6px;cursor:pointer}#bars i{border-radius:0;background:#283058;height:6px;padding:1px}#bars div{color:var(--ink)}#bars b{background:#48b868}#bars .lo b{background:#e8504a}#bars .lo{color:#c02c2c}#clock{color:var(--ink);white-space:nowrap;font-size:15px}#stat{width:auto;min-width:190px;max-width:62vw}
+#tr{gap:13px;margin:6px 6px 0 0}#tr button{padding:4px 11px;min-height:38px}#cash{padding:2px 8px}
+#x{display:none}#lab{top:auto;bottom:76px;left:16px;right:16px;transform:none;width:auto;text-align:left;background:#f8f8f0;padding:7px 11px;font-size:17px;text-shadow:none;border-radius:4px;box-shadow:0 0 0 2px #283058,0 0 0 4px #f8f8f0,0 0 0 6px #283058;min-height:36px}#lab:empty{display:none}
+#log{left:16px;top:138px;gap:13px}#log p{padding:4px 9px}#log .bad{background:#ffd9d2;color:#8c1c1c}#log .big{background:#fff2b8;color:var(--ink)}#log .got{color:#1f7040}
+#verbs{right:16px;bottom:136px!important;gap:13px}#verbs{max-width:46vw}#verbs button{min-height:36px;padding:4px 11px;font-size:16px}#verbs button:first-child{background:#fff2b8;color:var(--ink);min-height:44px;font-size:18px}
+#acts{right:16px;bottom:auto!important;top:auto;gap:14px;bottom:82px!important;display:none!important}
+#held{left:16px;bottom:136px!important;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cash{white-space:nowrap}#clock{gap:12px}#zoom{position:absolute;left:16px;bottom:194px;width:144px;height:144px;pointer-events:auto;touch-action:none;cursor:pointer}
+#foot{left:16px;right:16px;bottom:16px}#foot form{gap:0}#do{height:42px;font-size:17px}#do::placeholder,#nm::placeholder{color:var(--dim)}
+#stick{border:3px solid #28305888;background:#f8f8f044}#stick i{background:#f8f8f0;border:3px solid #283058;border-radius:8px}
+kbd{background:#283058!important;color:#f8f8f0;border-radius:2px}
+#sheet{border-radius:4px!important;inset:auto 10px 10px 10px;width:auto}#tabs button{box-shadow:none!important;background:none}#tabs button[aria-current=true]{background:#283058;color:#f8f8f0}#sheet h2{font-weight:700}#sheet header button{margin:6px}
+.row{border-bottom:2px dotted #b8c0d8;padding:10px 4px;gap:14px}.row button,.btns button{background:#f8f8f0;min-height:36px;padding:4px 10px}.btns{gap:14px;margin:12px 6px}.pri{background:#fff2b8!important;color:var(--ink)!important}.ic{flex:none;height:auto;max-height:44px;object-fit:contain}
+#body input,#body textarea{border:2px solid #283058;border-radius:2px;background:#fff!important;color:var(--ink)}.say{border-radius:4px;background:#dfe6f2}.me{background:#fff2b8;color:var(--ink)}.meter{background:#283058;border-radius:0;height:10px;padding:2px}.meter i{background:#48b868}#body canvas{border-radius:0;image-rendering:pixelated}#body pre{color:#c8f0c8}
+#game{background:#28305899}#track{background:#283058;border-radius:0}#zone{background:#48b868}#mk{background:#fff2b8}#game button{background:#fff2b8;color:var(--ink)}
+#title{background:linear-gradient(#1c4a9066,transparent 40%,transparent 55%,#1c3a7acc)}#title h1{font:700 clamp(50px,16vw,112px)/.95 "Pixelify Sans",monospace;color:#ffe060;text-shadow:4px 0 #283058,-4px 0 #283058,0 4px #283058,0 -4px #283058,4px 4px #283058,-4px 4px #283058,4px -4px #283058,-4px -4px #283058,0 9px #283058;letter-spacing:.01em}#title p{color:#fff;text-shadow:2px 2px 0 #283058;font-weight:600}#go{gap:16px;padding:6px}#go button{background:#fff2b8}#nm{background:#fff;height:46px}
+#fade{background:#181c38;color:#f8f8f0}
+@media(hover:hover) and (pointer:fine){#held{bottom:136px!important}#verbs{bottom:136px!important}button:hover{filter:none;background:#fff2b8}#tabs button[aria-current=true]:hover{background:#283058}}
+@media(hover:none){#acts{display:flex!important;left:16px;right:auto}#held{bottom:196px!important}#zoom{bottom:252px;width:120px;height:120px}#lab{bottom:76px}#acts{bottom:134px!important}}
+@media(min-width:800px){#foot{left:50%;width:600px}#lab{left:50%;right:auto;transform:translateX(-50%);width:600px}#sheet{inset:auto 0 24px 0}#log{width:360px;top:140px}}
+@media(max-height:480px){#zoom{width:96px;height:96px;bottom:190px}#log{top:130px}}
+</style>
+<script>window.PIXEL=1</script><script src="three.min.js"></script>
+<script src="supabase.js"></script><script src="data.js"></script><script src="techdata.js"></script><script src="world.js"></script><script src="sim.js"></script><script src="ui.js"></script><script src="hands.js"></script><script src="tech.js"></script><script src="net.js"></script><script src="pixelart.js"></script><script src="pixel.js"></script><script src="main.js"></script>
 </body></html>
